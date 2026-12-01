@@ -11,7 +11,7 @@ const { chromium } = require('playwright');
 const args = process.argv.slice(2);
 const oi = args.indexOf('--out');
 const outArg = oi >= 0 ? args[oi + 1] : null;
-const target = args.find((a, i) => !a.startsWith('--') && i !== oi + 1);
+const target = args.find((a, i) => !a.startsWith('--') && (oi < 0 || i !== oi + 1));
 if (!target) { console.error('사용: node stories/mobile.mjs <id|파일.md> [--out x.pdf]'); process.exit(1); }
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const inline = (s) => esc(s)
