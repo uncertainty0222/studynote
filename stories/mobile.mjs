@@ -37,7 +37,7 @@ if (existsSync(target) && target.endsWith('.md')) {
   title = s.title; slug = s.title.replace(/[\s,·—]+/g, '-');
   const paras = (s.hook + '\n\n' + s.story).split('\n').filter((x) => x.trim());
   for (const p of paras) {
-    if (p.startsWith('[가이드 현장 안내용')) body += `<hr><p class="note">${inline(p)}</p>`;
+    if (p.startsWith('[가이드 현장 안내용') || p.startsWith('[손님이')) body += `<hr><p class="note"><b>${inline(p)}</b></p>`;
     else if (/^(\[주\d+\]|※)/.test(p)) body += `<p class="note">${inline(p)}</p>`;
     else body += `<p>${inline(p)}</p>`;
   }
