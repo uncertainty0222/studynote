@@ -360,10 +360,20 @@ def remind(today=None):
         todo = [k for k, it in team["items"].items() if not it["done"]]
         if not (0 <= dday <= REMIND_DAYS) or not todo:
             continue
-        lines = [f"**⏰ 예약 확인 필요 (D-{dday})**", f"{_day(key)} 출발 {team['pax']}명 · {team['title']}"]
-        lines += [_item_line(k, team["items"][k]) for k in todo]
-        buttons = [[(f"⬜ {_meta(k, team['items'][k])[1]} 예약 → 완료로 표시", f"t|{key}|{k}")] for k in todo]
-        telegram.send_message("\n".join(lines), buttons)
+        telegram.send_message(*_reminder_view(key, team, today))
+
+
+def _reminder_view(key, team, today=None):
+    """독촉 메시지(글, 버튼). 팀의 모든 항목과 완료 여부를 보여 주고, 항목마다 토글 버튼을 단다.
+    버튼을 눌러도 메시지가 그대로 남아 다른 항목도 이어서 체크할 수 있다."""
+    dday = (date.fromisoformat(key) - (today or date.today())).days
+    left = sum(not it["done"] for it in team["items"].values())
+    head = f"**⏰ 예약 확인 필요 (D-{dday})**" if left else f"**✅ 예약 모두 완료 (D-{dday})**"
+    lines = [head, f"{_day(key)} 출발 {team['pax']}명 · {team['title']}"]
+    lines += [_item_line(k, it) for k, it in team["items"].items()]
+    buttons = [[(f"{'✅' if it['done'] else '⬜'} {_meta(k, it)[1]} 예약", f"t|{key}|{k}")]
+               for k, it in team["items"].items()]
+    return "\n".join(lines), buttons
 
 
 # ---------- bot.py 에서 부르는 것 ----------
@@ -382,14 +392,14 @@ def handle_callback(query):
     if not it:
         _answer(query, "지난 행사, 바뀐 배정이거나 없어진 버튼입니다.")
         return
-    icon, name = _meta(item, it)
+    name = _meta(item, it)[1]
     _answer(query, f"{name} 예약 {'완료' if it['done'] else '미완료'}로 표시했습니다.")
     pressed = query.get("message", {}).get("message_id")
     if team.get("msg"):
         _safe_edit(team["msg"], _check_text(key, team), _buttons(key))
     if pressed and pressed != team.get("msg"):
-        # 독촉 메시지에서 누른 경우: 그 메시지는 처리 결과만 남긴다.
-        _safe_edit(pressed, f"{icon} {_day(key)} 출발 팀 {name} 예약: {'✅ 완료' if it['done'] else '⬜ 미완료'}")
+        # 독촉 메시지에서 누른 경우: 버튼을 남긴 채 표시만 새로 고친다(나머지 항목도 바로 체크 가능).
+        _safe_edit(pressed, *_reminder_view(key, team))
     refresh_board()
 
 
