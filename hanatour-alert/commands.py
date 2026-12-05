@@ -63,6 +63,11 @@ def handle(text, restart):
     cmd = raw.lower()
     if cmd in ("/today", "/오늘"):
         telegram.send_message(checklist.today_text())
+        # 손님 구성 등을 바로 볼 수 있게, 브리핑에 나온 팀마다 상세 알림으로 가는 답장을 붙인다.
+        for codes in checklist.today_teams():
+            if codes and not any(jump_to_detail(c) for c in codes):
+                telegram.send_message("상세 알림 기록이 없는 팀입니다.",
+                                      [[("🔄 HAS 에서 상세 정보 불러오기", f"r|{codes[0]}")]])
     elif cmd in ("/list", "/일감"):
         telegram.send_message(*list_message())
     elif re.fullmatch(r"/A[A-Z]{2}\w{9,}", raw):  # 행사코드를 직접 보낸 경우

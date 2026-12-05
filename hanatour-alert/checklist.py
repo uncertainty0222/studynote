@@ -203,6 +203,17 @@ def _days(group, products):
              "meals": d.meals, "hotel": d.hotel} for d in base.days]
 
 
+def today_teams(today=None):
+    """/today 에 나오는 팀들(오늘 미팅·샌딩이 있거나 진행 중)의 행사코드 목록. 팀마다 [코드, ...]."""
+    today = today or date.today()
+    out = []
+    for key, team in sorted(load()["teams"].items()):
+        start = date.fromisoformat(key)
+        if start <= today <= max(date.fromisoformat(team.get("end", key)), _until(key, team)):
+            out.append([b["code"] for b in team.get("flights", [])])
+    return out
+
+
 def today_text(today=None):
     """/today: 오늘 미팅·샌딩, 진행 중인 팀의 오늘 일정(방문지·식사·숙소), 가까운 다음 출발."""
     today = today or date.today()
