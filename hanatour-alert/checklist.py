@@ -184,13 +184,65 @@ def _hotel_lines(team):
 
 
 def needs_refresh(start, today=None):
-    """출발 전 팀인데 호텔 정보가 없으면(예전 버전에서 등록) True → monitor 가 상품페이지를 다시 읽는다."""
+    """등록된 팀(출발 전·진행 중)인데 호텔·일차별 일정이 없으면(예전 버전에서 등록) True
+    → monitor 가 상품페이지를 다시 읽어 조용히 채운다."""
     today = today or date.today()
-    if start < today:
-        return False
     state = load()
     key = _find(state, start)
-    return bool(key) and "hotels" not in state["teams"][key]
+    if not key or _until(key, state["teams"][key]) < today:
+        return False
+    return "hotels" not in state["teams"][key] or "days" not in state["teams"][key]
+
+
+def _days(group, products):
+    """일차별 일정(상품가가 가장 높은 상품 기준): 날짜, 이동, 방문지, 식사, 숙소."""
+    base = messages._base_product(group, products)
+    if not base:
+        return []
+    return [{"n": d.n, "date": d.date, "cities": d.cities, "places": d.places,
+             "meals": d.meals, "hotel": d.hotel} for d in base.days]
+
+
+def today_text(today=None):
+    """/today: 오늘 미팅·샌딩, 진행 중인 팀의 오늘 일정(방문지·식사·숙소), 가까운 다음 출발."""
+    today = today or date.today()
+    state = load()
+    lines = [f"**📅 오늘 {_day(today.isoformat())} 브리핑**"]
+    events = today_events(state, today)
+    for title, rows, _ in events:
+        lines += ["", f"**{title.split(' | ')[0]}**"] + rows
+    for key, team in sorted(state["teams"].items()):
+        start = date.fromisoformat(key)
+        end = date.fromisoformat(team.get("end", key))
+        if not start <= today <= end:
+            continue
+        n = (today - start).days + 1
+        total = (end - start).days + 1
+        lines += ["", f"**{_day(key)} 출발 팀 · {n}일차/{total}일 · {team['pax']}명**  {team['title']}"]
+        day = next((d for d in team.get("days", []) if d["n"] == n), None)
+        if not day:
+            lines.append("  (일차별 일정 정보 없음 — 다음 정기 확인 때 채워집니다)")
+        else:
+            if day["cities"]:
+                lines.append("  🚌 " + day["cities"].replace(", ", "→"))
+            if day["places"]:
+                lines.append(f"  📍 {day['places']}")
+            if day["meals"]:
+                lines.append("  🍽 " + " / ".join(f"{k} {v}" for k, v in day["meals"].items()))
+            if day["hotel"]:
+                lines.append(f"  🏨 {day['hotel']}")
+        sends = sorted({_sending_day(b, start, end) for b in team.get("flights", [])})
+        if sends and not any(t[2] == key and t[0].startswith("🛫") for t in events):
+            lines.append("  🛫 샌딩 " + ", ".join(_day(d.isoformat()) for d in sends))
+    upcoming = sorted((k, t) for k, t in state["teams"].items() if date.fromisoformat(k) > today)
+    if upcoming:
+        key, team = upcoming[0]
+        rows = _meeting(team, key)
+        flights = " · ".join(r[2] for r in rows)
+        lines += ["", f"⏭ 다음 출발: {_day(key)} · {team['pax']}명" + (f" · {flights}" if flights else "")]
+    if len(lines) == 1:
+        lines += ["", "오늘 진행 중인 행사가 없습니다."]
+    return "\n".join(lines)
 
 
 def today_events(state, today):
@@ -252,8 +304,8 @@ def update_team(group, products, resend=True):
     인원이나 날짜가 바뀐 항목은 다시 확인하도록 ⬜ 로 되돌린다.
     resend=False: 저장된 정보(항공·호텔 등)만 고치고 체크 메시지는 다시 보내지 않는다."""
     start = min(t.start for t in group.tours)
-    if start < date.today():
-        return  # 이미 출발한 팀(진행 중·끝난 행사)은 예약 체크 대상이 아니다
+    if start < date.today() and (resend or not _find(load(), start)):
+        return  # 이미 출발한 팀은 새로 등록하지 않는다(등록된 팀의 정보 보충만 허용)
     mains = [t for t in group.tours if t.end > t.start] or group.tours
     shop = messages.shop_plan(group, products)
     foods = messages.restaurant_plans(group, products)
@@ -282,6 +334,7 @@ def update_team(group, products, resend=True):
             "flights": _flights(mains, products),
             "hotels": [{"code": t.code, "route": parse_product.hotel_route(products[t.code])}
                        for t in mains if t.code in products],
+            "days": _days(group, products),
             "items": items,
             "msg": (old or {}).get("msg"),
         }

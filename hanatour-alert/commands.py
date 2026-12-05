@@ -1,6 +1,7 @@
 """
 텔레그램 명령(휴대폰에서 PC의 하스 알리미 관리). bot.py 가 받아서 handle() 로 넘긴다.
 
+    /today   (/오늘)      오늘 미팅·샌딩 항공편과 호텔, 진행 중인 팀의 오늘 일정, 다음 출발
     /list    (/일감)      출발 전(대기 중) 일감 목록. [N번 상세] 버튼을 누르면 예전에 받은
                           그 팀 알림으로 이동하는 답장을 보낸다(기록이 없으면 HAS 에서 새로 읽음)
     /status  (/상태)      마지막 일감 확인 결과, 다음 실행 예정, 봇 상태, 설치된 버전
@@ -25,6 +26,7 @@ from pathlib import Path
 
 import requests
 
+import checklist
 import messages
 import sent_log
 import telegram
@@ -38,6 +40,7 @@ STARTED = time.strftime("%m/%d %H:%M")
 
 # 텔레그램 입력창의 "/" 메뉴에 보이는 명령(영문만 가능)
 MENU = [
+    {"command": "today", "description": "오늘 일정 브리핑(항공·호텔·일정)"},
     {"command": "list", "description": "대기 중인 일감 목록"},
     {"command": "status", "description": "상태 확인"},
     {"command": "run", "description": "지금 일감 확인"},
@@ -58,7 +61,9 @@ def handle(text, restart):
     """restart: 봇을 다시 켜는 함수(bot.py 가 넘겨준다)"""
     raw = (text or "").strip().split()[0].split("@")[0]
     cmd = raw.lower()
-    if cmd in ("/list", "/일감"):
+    if cmd in ("/today", "/오늘"):
+        telegram.send_message(checklist.today_text())
+    elif cmd in ("/list", "/일감"):
         telegram.send_message(*list_message())
     elif re.fullmatch(r"/A[A-Z]{2}\w{9,}", raw):  # 행사코드를 직접 보낸 경우
         code = raw[1:]
@@ -70,7 +75,7 @@ def handle(text, restart):
     elif cmd in ("/update", "/업데이트"):
         _in_background(lambda: update(restart))
     elif cmd in ("/start", "/help", "/도움말"):
-        telegram.send_message("**하스 알리미 명령**\n/list 대기 중인 일감 목록\n/status 상태 확인\n"
+        telegram.send_message("**하스 알리미 명령**\n/today 오늘 일정 브리핑\n/list 대기 중인 일감 목록\n/status 상태 확인\n"
                               "/run 지금 일감 확인\n/update 최신 코드로 업데이트")
 
 
