@@ -19,6 +19,7 @@ from pathlib import Path
 
 import messages
 import parse_product
+import sent_log
 import telegram
 
 HERE = Path(__file__).parent
@@ -193,19 +194,19 @@ def needs_refresh(start, today=None):
 
 
 def today_events(state, today):
-    """[(제목 한 줄, 자세한 줄들)] — 오늘 미팅·샌딩이 있는 팀마다"""
+    """[(제목 한 줄, 자세한 줄들, 팀 키)] — 오늘 미팅·샌딩이 있는 팀마다"""
     out = []
     for key, team in sorted(state["teams"].items()):
         if key == today.isoformat():
             rows = _meeting(team, key)
             if rows:
                 out.append((f"✈️ 오늘 미팅 {_day(key)} · {team['pax']}명 | " + " · ".join(r[2] for r in rows),
-                            [f"  {r[1]}" for r in rows] + _hotel_lines(team)))
+                            [f"  {r[1]}" for r in rows] + _hotel_lines(team), key))
         if team.get("end"):
             rows = _sending(team, key, today)
             if rows:
                 out.append((f"🛫 오늘 샌딩 {_day(today.isoformat())} · {sum(r[3] for r in rows)}명 | "
-                            + " · ".join(r[2] for r in rows), [f"  {r[1]}" for r in rows]))
+                            + " · ".join(r[2] for r in rows), [f"  {r[1]}" for r in rows], key))
     return out
 
 
@@ -214,7 +215,7 @@ def board_text(state, today):
     events = today_events(state, today)
     head = " / ".join(e[0] for e in events) if events else "📋 행사 예약 현황"
     lines = [f"**{head}**", f"({datetime.now():%m/%d %H:%M} 갱신)"]
-    for title, rows in events:
+    for title, rows, _ in events:
         lines += ["", f"**{title.split(' | ')[0]}**"] + rows
     ongoing = sorted((k, t) for k, t in state["teams"].items() if date.fromisoformat(k) < today)
     for key, team in ongoing:
@@ -353,14 +354,27 @@ def remind(today=None):
     today = today or date.today()
     state = load()
     # 오늘 미팅·샌딩이 있으면 알림음과 함께 먼저 알린다(고정 현황판 고치기는 알림음이 없다).
-    for title, rows in today_events(state, today):
-        telegram.send_message("\n".join([f"**{title.split(' | ')[0]}**"] + rows))
+    for title, rows, key in today_events(state, today):
+        _send_linked(state["teams"][key], "\n".join([f"**{title.split(' | ')[0]}**"] + rows))
     for key, team in sorted(state["teams"].items()):
         dday = (date.fromisoformat(key) - today).days
         todo = [k for k, it in team["items"].items() if not it["done"]]
         if not (0 <= dday <= REMIND_DAYS) or not todo:
             continue
-        telegram.send_message(*_reminder_view(key, team, today))
+        _send_linked(team, *_reminder_view(key, team, today))
+
+
+def _send_linked(team, text, buttons=None):
+    """처음 배정 알림에 답장(인용)으로 보낸다. 인용을 누르면 그 알림(행사 상세)으로 이동한다.
+    기록이 없거나 원래 알림이 지워졌으면 그냥 보낸다."""
+    codes = [b["code"] for b in team.get("flights", [])]
+    target = next((m for m in map(sent_log.original_message, codes) if m), None)
+    if target:
+        try:
+            return telegram.send_message(text + "\n\n⬆️ 위 인용을 누르면 행사 상세 알림으로 이동", buttons, reply_to=target)
+        except RuntimeError:
+            pass
+    return telegram.send_message(text, buttons)
 
 
 def _reminder_view(key, team, today=None):

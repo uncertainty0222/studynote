@@ -22,7 +22,9 @@ def record(codes, ids):
     data = _load()
     now = time.time()
     for code in codes:
-        data[code] = {"first": ids[0], "ids": ids, "time": now}
+        # orig: 처음 배정됐을 때 받은 알림(한 번 정해지면 바꾸지 않음), first: 가장 최근 상세 알림
+        orig = data.get(code, {}).get("orig", data.get(code, {}).get("first", ids[0]))
+        data[code] = {"orig": orig, "first": ids[0], "ids": ids, "time": now}
     data = {c: v for c, v in data.items() if now - v["time"] < KEEP_DAYS * 86400}
     FILE.write_text(json.dumps(data), encoding="utf-8")
 
@@ -30,3 +32,9 @@ def record(codes, ids):
 def first_message(code):
     entry = _load().get(code)
     return entry["first"] if entry else None
+
+
+def original_message(code):
+    """처음 배정 알림의 첫 메시지 번호(없으면 가장 최근 상세 알림)."""
+    entry = _load().get(code)
+    return (entry.get("orig") or entry["first"]) if entry else None
