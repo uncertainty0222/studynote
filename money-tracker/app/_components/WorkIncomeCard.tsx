@@ -172,7 +172,10 @@ export default function WorkIncomeCard({ usdToVnd }: { usdToVnd: number }) {
             {sel.tours.map((t, i) => (
               <li key={i} className="py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm text-gray-800 truncate">{t.name}</p>
+                  <div className="min-w-0">
+                    <p className="text-sm text-gray-800 truncate">{t.title || t.name}</p>
+                    {t.title && <p className="text-[11px] text-gray-400 truncate">{t.name}</p>}
+                  </div>
                   <p className={`text-sm font-semibold flex-shrink-0 ${t.settle !== null && t.settle < 0 ? 'text-rose-600' : 'text-gray-900'}`}>{t.settle === null ? '—' : <>{usd(t.settle)} <span className="text-xs font-normal text-gray-400">{vnd(t.settle * usdToVnd)}</span></>}</p>
                 </div>
                 <p className="text-[11px] text-gray-400">
