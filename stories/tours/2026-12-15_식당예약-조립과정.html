@@ -1,0 +1,192 @@
+<title>예약 페이지 조립 과정</title>
+<meta name="claude:search" content="식당 예약 현황 페이지를 어떤 순서로 만들었는지 빠른 화면으로 다시 보여 주는 재생 페이지. 재생, 멈춤, 속도, 단계 이동 막대가 있고 휴대폰 모양 화면에 제목, 진행 막대, 목차, 카드, 메뉴 표, 입력 칸이 하나씩 올라간다. 타임랩스, build replay, 제작 과정.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: workbench. Controls on top, a phone-shaped stage where parts drop in, and a numbered build log beside it. */
+:root{
+  --bg:#ece7dd; --panel:#f7f3ea; --fg:#22201b; --muted:#6c675c; --line:#cfc8b8; --accent:#b4571b; --accent-fg:#ffffff;
+  --p-bg:#f5f7f6; --p-surface:#ffffff; --p-fg:#17211f; --p-muted:#5d6b68; --p-line:#d9e0de; --p-accent:#0f6e6a; --p-soft:#e2f1ef; --p-ok:#1c7c3c; --p-oksoft:#e3f4e8; --p-wait:#9a5b00; --p-waitsoft:#fdf0d8;
+  --font:'Noto Sans KR','Be Vietnam Pro',system-ui,sans-serif; --pfont:'Be Vietnam Pro','Noto Sans KR',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#1b1916; --panel:#24211d; --fg:#efe9dc; --muted:#a59e8f; --line:#3d382f; --accent:#f08a45; --accent-fg:#1b1916; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#1b1916; --panel:#24211d; --fg:#efe9dc; --muted:#a59e8f; --line:#3d382f; --accent:#f08a45; --accent-fg:#1b1916; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.5}
+.wrap{max-width:900px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-size:22px;margin:0;line-height:1.25}
+.sub{color:var(--muted);margin:0;font-size:14px}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ctrl button{font:inherit;font-weight:700;border-radius:8px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--fg)}
+.ctrl button.main{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);min-width:92px}
+.ctrl button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+.ctrl input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.now{font-family:var(--mono);font-size:13px;color:var(--muted);white-space:nowrap}
+.bench{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:700px){ .bench{grid-template-columns:1fr} }
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;min-width:0}
+.log li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:6px 8px;border-radius:8px;color:var(--muted);cursor:pointer}
+.log li .n{font-family:var(--mono);font-size:12px;padding-top:2px}
+.log li.done{color:var(--fg)}
+.log li.cur{background:var(--panel);outline:1px solid var(--accent);color:var(--fg)}
+.log li b{display:block;font-weight:700}
+.log li span.d{font-size:13px}
+/* the stage */
+.phone{border:2px solid var(--fg);border-radius:22px;padding:10px;background:var(--panel);min-width:0}
+.frame{--bg2:var(--p-bg);background:var(--p-bg);color:var(--p-fg);font-family:var(--pfont);border-radius:14px;padding:14px;min-height:520px;display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:1.45;transition:background .4s,color .4s}
+.frame.raw{background:#ffffff;color:#000000;font-family:serif}
+.frame.dark{--p-bg:#111817; --p-surface:#1a2322; --p-fg:#e8efed; --p-muted:#9aaaa6; --p-line:#2e3b39; --p-accent:#5cc9c2; --p-soft:#17302e; --p-ok:#6fd08a; --p-oksoft:#173022; --p-wait:#f0b858; --p-waitsoft:#33280f}
+.frame [data-step]{animation:drop .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes drop{ from{opacity:0;transform:translateY(-14px) scale(.98);outline:2px dashed var(--accent);outline-offset:3px} 60%{outline:2px dashed var(--accent);outline-offset:3px} to{opacity:1;transform:none;outline:2px dashed transparent;outline-offset:3px} }
+.f-h{font-size:17px;font-weight:700;margin:0}
+.f-ko{color:var(--p-muted);font-size:11px}
+.f-prog{display:flex;gap:8px;align-items:center}
+.f-bar{flex:1;height:6px;border-radius:3px;background:var(--p-line);overflow:hidden}
+.f-bar i{display:block;height:100%;width:0;background:var(--p-ok);transition:width .4s}
+.f-rules{background:var(--p-soft);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.f-rules b{color:var(--p-accent)}
+.f-toc{display:flex;flex-direction:column;gap:4px}
+.f-row{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;background:var(--p-surface);border:1px solid var(--p-line);border-radius:8px;padding:6px 8px}
+.f-row b{white-space:nowrap}
+.chip{font-size:10px;font-weight:600;padding:2px 7px;border-radius:999px;background:var(--p-waitsoft);color:var(--p-wait);white-space:nowrap;transition:background .3s,color .3s}
+.chip.ok{background:var(--p-oksoft);color:var(--p-ok)}
+.f-card{background:var(--p-surface);border:1px solid var(--p-line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;transition:border-color .3s}
+.f-card.ok{border-color:var(--p-ok)}
+.f-card h3{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.f-facts{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0}
+.f-facts dt{color:var(--p-muted)} .f-facts dd{margin:0;font-weight:500}
+.f-lab{font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--p-accent);font-weight:700}
+.f-ask{margin:0;padding-left:16px}
+.f-tbl{display:grid;grid-template-columns:1fr auto;gap:3px 8px}
+.f-tbl span:nth-child(even){font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.f-form{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.f-in{border:1px solid var(--p-line);background:var(--p-bg);border-radius:6px;padding:5px 7px;color:var(--p-muted);min-height:1.45em}
+.f-in.filled{color:var(--p-fg)}
+.f-done{display:flex;gap:8px;align-items:center;border:1px solid var(--p-line);background:var(--p-bg);border-radius:8px;padding:8px;font-weight:600}
+.box{width:16px;height:16px;border-radius:4px;border:2px solid var(--p-muted);display:grid;place-items:center;font-size:12px;line-height:1;color:transparent;transition:all .2s}
+.box.on{background:var(--p-ok);border-color:var(--p-ok);color:var(--p-surface)}
+.f-copy{align-self:flex-start;border:1px solid var(--p-accent);color:var(--p-accent);border-radius:6px;padding:5px 9px;font-weight:600}
+.f-more{display:flex;flex-direction:column;gap:6px}
+.f-sync{color:var(--p-muted);font-size:11px}
+.note{color:var(--muted);font-size:13px;margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){ .frame [data-step]{animation:none} .f-bar i,.chip,.box,.frame{transition:none} }
+</style>
+
+<main class="wrap">
+  <header>
+    <h1>예약 페이지 조립 과정</h1>
+    <p class="sub">식당 예약 현황 페이지를 만든 순서를 빠른 화면으로 다시 보여 줍니다. 실제 녹화가 아니라, 작업한 순서대로 다시 쌓아 보이는 재생입니다.</p>
+  </header>
+
+  <div class="ctrl">
+    <button type="button" class="main" id="play">▶ 재생</button>
+    <button type="button" id="restart">처음부터</button>
+    <button type="button" class="spd" data-s="1" aria-pressed="true">1×</button>
+    <button type="button" class="spd" data-s="2" aria-pressed="false">2×</button>
+    <button type="button" class="spd" data-s="4" aria-pressed="false">4×</button>
+    <input type="range" id="scrub" min="0" max="16" value="16" aria-label="단계 이동">
+    <span class="now" id="now">16/16</span>
+  </div>
+
+  <div class="bench">
+    <div class="phone" aria-label="조립 중인 화면">
+      <div class="frame" id="frame">
+        <p class="f-h" data-step="2">Đặt bàn · đoàn 11 khách Hàn</p>
+        <span class="f-ko" data-step="2">식당 예약 지시와 진행 현황 · 11명</span>
+        <div class="f-prog" data-step="3"><div class="f-bar"><i id="fbar"></i></div><b id="fcount">0/4</b></div>
+        <div class="f-rules" data-step="4">
+          <span><b>1.</b> Hỏi nhà hàng → điền kết quả → tick <b>Đã đặt</b></span>
+          <span><b>2.</b> <b>1 bàn dài</b> &gt; bàn <b>sát nhau</b> &gt; phòng riêng</span>
+          <span><b>3.</b> Có <b>set menu</b> → chọn set. Không → gọi món</span>
+        </div>
+        <div class="f-toc" data-step="5">
+          <div class="f-row"><b>16/12 · Tối</b><span>Ăn Thôi</span><span class="chip" id="chipA">Chưa đặt</span></div>
+          <div class="f-row"><b>17/12 · Trưa</b><span>Phan Rang · Buffet BBQ</span><span class="chip">Chưa đặt</span></div>
+          <div class="f-row"><b>17/12 · Tối</b><span>Pizza 4P’s</span><span class="chip">Chưa đặt</span></div>
+          <div class="f-row"><b>18/12 · Trưa</b><span>Chuồn Chuồn Kim</span><span class="chip">Chưa đặt</span></div>
+        </div>
+        <div class="f-card" id="card" data-step="6">
+          <h3><span>16/12 · Tối — Ăn Thôi</span><span class="chip" id="chipB">Chưa đặt</span></h3>
+          <dl class="f-facts" data-step="7"><dt>Số khách</dt><dd>11 người</dd><dt>Ngân sách</dt><dd>300.000đ/người · tổng 3.300.000đ</dd><dt>Bàn</dt><dd>3 bàn: 4 · 4 · 3</dd></dl>
+          <div data-step="8"><span class="f-lab">Hỏi nhà hàng · 물어볼 것</span><ol class="f-ask"><li>Xếp mấy bàn?</li><li>Ghép 1 bàn dài được không?</li><li>Không → bàn có sát nhau không?</li><li>Có set menu ≤ 300k không?</li></ol></div>
+          <div data-step="9"><span class="f-lab">Menu · 메뉴</span><div class="f-tbl"><span>Mì / bún mực</span><span>11</span><span>Bánh xèo</span><span>3</span><span>Nem nướng</span><span>3</span><span>Tôm sốt bơ tỏi</span><span>3</span><span>Cơm rau muống</span><span>3</span></div></div>
+          <div data-step="10"><span class="f-lab">Kết quả · 예약 결과</span><div class="f-form"><div class="f-in" id="inA">Giờ đặt</div><div class="f-in" id="inB">Số bàn</div><div class="f-in" id="inC">Xếp bàn</div><div class="f-in" id="inD">Tổng tiền</div></div></div>
+          <div class="f-done" data-step="11"><span class="box" id="box">✓</span><span>Đã đặt xong · 예약 완료</span></div>
+          <span class="f-copy" data-step="12">Copy để gửi Zalo · 지시문 복사</span>
+        </div>
+        <div class="f-more" data-step="13">
+          <div class="f-card"><h3><span>17/12 · Trưa — Phan Rang · Buffet BBQ</span><span class="chip">Chưa đặt</span></h3></div>
+          <div class="f-card"><h3><span>17/12 · Tối — Pizza 4P’s</span><span class="chip">Chưa đặt</span></h3></div>
+          <div class="f-card"><h3><span>18/12 · Trưa — Chuồn Chuồn Kim</span><span class="chip">Chưa đặt</span></h3></div>
+        </div>
+        <span class="f-sync" data-step="14" id="fsync">Đã lưu · 저장됨</span>
+      </div>
+    </div>
+    <ol class="log" id="log" aria-label="작업 순서"></ol>
+  </div>
+  <p class="note">단계를 누르면 그 시점으로 갑니다. 오른쪽 화살표 키로 한 단계씩 넘길 수 있습니다.</p>
+</main>
+
+<script>
+const STEPS = [
+  ['빈 종이', '아무 꾸밈도 없는 흰 바탕에서 시작합니다.'],
+  ['바탕색과 글꼴', '색 여섯 가지와 베트남어·한국어 글꼴을 먼저 정합니다. 뒤의 모든 요소가 이것을 씁니다.'],
+  ['제목', '누구를 위한 무슨 페이지인지 한 줄. 한국어는 작게 아래에.'],
+  ['진행 막대', '네 끼 중 몇 끼를 예약했는지 맨 위에서 바로 보이게.'],
+  ['규칙 세 줄', '긴 글을 못 읽는 사람을 위해 할 일을 세 줄로만.'],
+  ['목차 네 줄', '날짜, 식당, 상태. 누르면 그 식당으로 내려갑니다.'],
+  ['식당 카드의 틀', '식당 하나가 접었다 펴는 카드 하나. 한 번에 하나만 봅니다.'],
+  ['인원·예산·테이블', '숫자는 한곳에 모읍니다. 1인 예산과 총액을 같이.'],
+  ['식당에 물어볼 것', '테이블 수, 붙일 수 있는지, 안 되면 가까운지, 세트가 있는지.'],
+  ['메뉴 표', '세트가 없을 때 시킬 일품과 수량.'],
+  ['결과 입력 칸', '확인된 시간, 테이블, 배치, 총액을 적는 자리.'],
+  ['예약 완료 체크', '가장 크게, 누르기 쉽게.'],
+  ['복사 버튼', '계정이 없어도 쓸 수 있게 지시문을 메신저에 붙여 넣는 길을 하나 더.'],
+  ['나머지 식당 세 곳', '같은 틀을 세 번 더. 틀이 같아야 눈이 헤매지 않습니다.'],
+  ['저장 연결', '적은 내용이 두 사람 화면에 같이 보이도록 저장소에 잇습니다.'],
+  ['시연: 한 곳 예약 완료', '칸을 채우고 체크하면 표시가 초록으로, 막대가 1/4로.'],
+  ['어두운 화면', '밤에 봐도 읽히게 어두운 색도 따로 맞춥니다.']
+];
+const $ = id => document.getElementById(id);
+const frame = $('frame'), parts = [...frame.querySelectorAll('[data-step]')], log = $('log');
+let step = 16, timer = null, speed = 1, last = 16;
+STEPS.forEach((s, i) => {
+  const li = document.createElement('li'); li.tabIndex = 0;
+  const n = document.createElement('span'); n.className = 'n'; n.textContent = String(i).padStart(2, '0');
+  const t = document.createElement('span'); const b = document.createElement('b'); b.textContent = s[0];
+  const d = document.createElement('span'); d.className = 'd'; d.textContent = s[1]; t.append(b, d);
+  li.append(n, t); li.addEventListener('click', () => { stop(); show(i); });
+  li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); stop(); show(i); } });
+  log.appendChild(li);
+});
+function show(n){
+  step = Math.max(0, Math.min(16, n));
+  frame.classList.toggle('raw', step < 1);
+  frame.classList.toggle('dark', step >= 16);
+  parts.forEach(p => { const at = +p.dataset.step, was = !p.hidden; p.hidden = at > step; if (!p.hidden && was && at <= last) p.style.animation = 'none'; else p.style.animation = ''; });
+  const demo = step >= 15;
+  ['chipA', 'chipB'].forEach(id => { $(id).classList.toggle('ok', demo); $(id).textContent = demo ? 'Đã đặt' : 'Chưa đặt'; });
+  $('card').classList.toggle('ok', demo); $('box').classList.toggle('on', demo);
+  $('fbar').style.width = demo ? '25%' : '0'; $('fcount').textContent = demo ? '1/4' : '0/4';
+  [['inA', 'Giờ đặt', '18:30'], ['inB', 'Số bàn', '3 bàn (4·4·3)'], ['inC', 'Xếp bàn', 'Bàn sát nhau'], ['inD', 'Tổng tiền', '3.200.000']].forEach(r => { $(r[0]).textContent = demo ? r[2] : r[1]; $(r[0]).classList.toggle('filled', demo); });
+  [...log.children].forEach((li, i) => { li.classList.toggle('done', i < step); li.classList.toggle('cur', i === step); });
+  $('scrub').value = step; $('now').textContent = step + '/16';
+  const cur = log.children[step]; if (timer && cur && cur.scrollIntoView) cur.scrollIntoView({block:'nearest'});
+  last = step;
+}
+function stop(){ clearInterval(timer); timer = null; $('play').textContent = '▶ 재생'; }
+function play(){
+  if (step >= 16) show(0);
+  $('play').textContent = '⏸ 멈춤';
+  clearInterval(timer);
+  timer = setInterval(() => { if (step >= 16) { stop(); return; } show(step + 1); }, 1300 / speed);
+}
+$('play').addEventListener('click', () => timer ? stop() : play());
+$('restart').addEventListener('click', () => { stop(); last = -1; show(0); play(); });
+$('scrub').addEventListener('input', e => { stop(); show(+e.target.value); });
+document.querySelectorAll('.spd').forEach(b => b.addEventListener('click', () => {
+  speed = +b.dataset.s; document.querySelectorAll('.spd').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); if (timer) play();
+}));
+document.addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') { stop(); show(step + 1); } if (e.key === 'ArrowLeft') { stop(); show(step - 1); } });
+show(16);
+</script>
