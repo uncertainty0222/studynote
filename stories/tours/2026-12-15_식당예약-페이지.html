@@ -1,0 +1,237 @@
+<title>11명 식당 예약</title>
+<meta name="claude:search" content="베트남 나트랑 11명 단체의 식당 4곳 예약 지시와 진행 현황판. 날짜별로 접었다 펴는 카드에 식당, 인원, 1인 예산, 테이블 요청, 메뉴가 있고, 예약 완료 체크와 확인된 시간·테이블·총액을 적어 함께 본다. 베트남어와 한국어 병기. Restaurant booking checklist, đặt bàn nhà hàng.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: one narrow column. Progress and a four-row index on top, then one collapsible card per meal. */
+:root{
+  --bg:#f5f7f6; --surface:#ffffff; --fg:#17211f; --muted:#5d6b68; --line:#d9e0de;
+  --accent:#0f6e6a; --accent-soft:#e2f1ef; --ok:#1c7c3c; --ok-soft:#e3f4e8; --wait:#9a5b00; --wait-soft:#fdf0d8;
+  --font:'Be Vietnam Pro','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#111817; --surface:#1a2322; --fg:#e8efed; --muted:#9aaaa6; --line:#2e3b39;
+  --accent:#5cc9c2; --accent-soft:#17302e; --ok:#6fd08a; --ok-soft:#173022; --wait:#f0b858; --wait-soft:#33280f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#111817; --surface:#1a2322; --fg:#e8efed; --muted:#9aaaa6; --line:#2e3b39;
+  --accent:#5cc9c2; --accent-soft:#17302e; --ok:#6fd08a; --ok-soft:#173022; --wait:#f0b858; --wait-soft:#33280f; color-scheme:dark }
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:16px;line-height:1.5}
+.wrap{max-width:640px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+h1{font-size:22px;line-height:1.25;margin:0;font-weight:700;text-wrap:balance}
+.ko{color:var(--muted);font-size:13px}
+.head{display:flex;flex-direction:column;gap:4px}
+.progress{display:flex;align-items:center;gap:10px;margin-top:8px}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.count{font-weight:700;font-variant-numeric:tabular-nums}
+.rules{margin:0;padding:12px 14px;background:var(--accent-soft);border-radius:10px;display:flex;flex-direction:column;gap:4px;font-size:15px}
+.rules b{color:var(--accent)}
+#toc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+#toc button{width:100%;display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}
+#toc .d{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#toc .n{min-width:0;overflow-wrap:anywhere}
+.chip{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap;background:var(--wait-soft);color:var(--wait)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+#meals{display:flex;flex-direction:column;gap:10px}
+details{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+details.ok{border-color:var(--ok)}
+summary{list-style:none;cursor:pointer;padding:14px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary .t{font-weight:700;font-size:17px;min-width:0;overflow-wrap:anywhere}
+summary .s{grid-column:1/-1;color:var(--muted);font-size:14px}
+.body{padding:0 14px 16px;display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--line);padding-top:14px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:15px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:500;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin:0}
+.sec{display:flex;flex-direction:column;gap:6px}
+.ask{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:2px;font-size:15px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:500}
+td.q,th.q{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted);min-width:0}
+.form .full{grid-column:1/-1}
+input[type=text],select,textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;box-sizing:border-box;min-width:0}
+textarea{min-height:60px;resize:vertical}
+.done{display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);font-weight:600;cursor:pointer}
+.done input{width:22px;height:22px;accent-color:var(--ok);flex:none}
+.copy{font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:transparent;border:1px solid var(--accent);border-radius:8px;padding:8px 12px;cursor:pointer;align-self:flex-start}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#sync{font-size:13px;color:var(--muted);margin:0;min-height:1.5em}
+@media (max-width:420px){ .form{grid-template-columns:1fr} }
+@media (prefers-reduced-motion:reduce){ .bar i{transition:none} }
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <h1>Đặt bàn · đoàn 11 khách Hàn</h1>
+    <span class="ko">식당 예약 지시와 진행 현황 · 11명 (회사 워크숍)</span>
+    <div class="progress"><div class="bar"><i id="bar"></i></div><span class="count" id="count">0/4</span></div>
+  </header>
+
+  <p class="rules">
+    <span><b>1.</b> Mỗi bữa: hỏi nhà hàng → điền kết quả → tick <b>Đã đặt</b>.</span>
+    <span><b>2.</b> Bàn: <b>1 bàn dài</b> &gt; các bàn <b>sát nhau</b> &gt; phòng riêng.</span>
+    <span><b>3.</b> Có <b>set menu</b> trong ngân sách → chọn set. Không có → gọi món theo bảng.</span>
+    <span class="ko">식당에 묻고 → 결과 입력 → 예약 완료 체크. 테이블은 한 줄 &gt; 붙은 자리 &gt; 룸. 세트가 있으면 세트, 없으면 표대로.</span>
+  </p>
+
+  <ol id="toc" aria-label="Danh sách bữa ăn"></ol>
+  <div id="meals"></div>
+  <p id="sync" role="status"></p>
+</main>
+
+<script>
+const MEALS = [
+  { id:'d2-toi', day:'16/12 · Tối', ko:'2일차 저녁', name:'Ăn Thôi', addr:'Nha Trang — xác nhận chi nhánh',
+    per:300000, total:3300000,
+    tables:'3 bàn: 4 · 4 · 3 người',
+    set:'Có set menu ≤ 300k/người không?',
+    menu:[['Mì / bún mực','오징어 쌀국수','11 (1 người 1 tô)'],['Bánh xèo','반세오','3'],['Nem nướng','넴느엉','3'],['Tôm sốt bơ tỏi','갈릭 소스 새우','3'],['Cơm rau muống','모닝글로리 덮밥','3']],
+    extra:[] },
+  { id:'d3-trua', day:'17/12 · Trưa', ko:'3일차 점심', name:'Phan Rang · Buffet BBQ', addr:'Phan Rang — báo lại tên + địa chỉ',
+    per:350000, total:3850000,
+    tables:'11 người — ngồi chung hoặc sát nhau',
+    set:'Buffet 349k/người (đã gồm VAT, phí phục vụ chưa?)',
+    menu:[['Buffet BBQ','바비큐 뷔페','11 suất']],
+    extra:['Nước uống có trong giá không?'] },
+  { id:'d3-toi', day:'17/12 · Tối', ko:'3일차 저녁', name:'Pizza 4P’s', addr:'Nha Trang',
+    per:500000, total:5500000,
+    tables:'Ưu tiên 1 bàn dài 11 chỗ. Không được → 2 bàn 6 + 5',
+    set:'Có combo / set nhóm trong 500k/người không?',
+    menu:[['Pizza half-half: Burrata Parma Ham / Garlic Shrimp','피자 반반','4'],['Pasta cua sốt kem cà chua','게살 토마토 크림 파스타','3'],['Pasta cay','매콤한 파스타','3'],['Salad','샐러드','3'],['Bia tươi','생맥주','11 (1 người 1 ly)']],
+    extra:[] },
+  { id:'d4-trua', day:'18/12 · Trưa', ko:'4일차 점심', name:'Chuồn Chuồn Kim', addr:'89 Hoàng Hoa Thám',
+    per:300000, total:3300000,
+    tables:'3 bàn: 4 · 4 · 3 người',
+    set:'Có set menu ≤ 300k/người không?',
+    menu:[['Phở / bún','쌀국수','11 (1 người 1 tô)'],['Rau muống xào','모닝글로리 볶음','3'],['Đậu hũ','두부 요리','3'],['Canh','국','3'],['Trứng chiên','계란 부침','3'],['Tôm nướng bơ','버터 새우 구이','3'],['Cơm chiên dứa','파인애플 볶음밥','3'],['Cơm trắng','밥','11']],
+    extra:['Cơm chiên có bán buổi trưa không? (nghe nói từ 14h)'] }
+];
+const FIELDS = ['booked','time','tables','layout','set','total','note'];
+const blank = () => ({booked:false,time:'',tables:'',layout:'',set:'',total:'',note:''});
+const vnd = n => n.toLocaleString('vi-VN') + 'đ';
+const local = {}, ui = {}, timers = {}, writing = {}, dirty = {};
+MEALS.forEach(m => local[m.id] = blank());
+let db = null, ready = false, readonly = false;
+
+function h(tag, attrs, kids){
+  const e = document.createElement(tag);
+  for (const k in (attrs||{})) { if (k === 'text') e.textContent = attrs[k]; else if (k === 'cls') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  (kids||[]).forEach(c => e.appendChild(typeof c === 'string' ? document.createTextNode(c) : c));
+  return e;
+}
+function field(m, key, label, ko, el){
+  el.id = m.id + '-' + key; ui[m.id][key] = el; el.disabled = true;
+  const evt = (el.type === 'checkbox' || el.tagName === 'SELECT') ? 'change' : 'input';
+  el.addEventListener(evt, () => {
+    local[m.id][key] = el.type === 'checkbox' ? el.checked : el.value;
+    paint(m.id);
+    if (evt === 'change') flush(m.id); else { clearTimeout(timers[m.id]); timers[m.id] = setTimeout(() => { timers[m.id] = null; flush(m.id); }, 700); }
+  });
+  return el;
+}
+function select(opts){ const s = h('select'); opts.forEach(o => s.appendChild(h('option', {value:o[0], text:o[1]}))); return s; }
+
+function build(){
+  const toc = document.getElementById('toc'), box = document.getElementById('meals');
+  MEALS.forEach(m => {
+    ui[m.id] = {};
+    const chipT = h('span', {cls:'chip', text:'Chưa đặt'}), timeT = h('span', {cls:'ko'});
+    const row = h('button', {type:'button'}, [h('span', {cls:'d', text:m.day}), h('span', {cls:'n'}, [h('span', {text:m.name}), document.createTextNode(' '), timeT]), chipT]);
+    toc.appendChild(h('li', null, [row]));
+    const chipS = h('span', {cls:'chip', text:'Chưa đặt'});
+    const det = h('details', {id:'meal-' + m.id}, [
+      h('summary', null, [h('span', {cls:'t', text:m.day + ' — ' + m.name}), chipS, h('span', {cls:'s', text:m.ko + ' · 11 khách · ' + vnd(m.per) + '/người'})])
+    ]);
+    row.addEventListener('click', () => { det.open = true; det.scrollIntoView({block:'start', behavior:'smooth'}); });
+    const facts = h('dl', {cls:'facts'}, [
+      h('dt', {text:'Nhà hàng'}), h('dd', {text:m.name + ' · ' + m.addr}),
+      h('dt', {text:'Số khách'}), h('dd', {text:'11 người'}),
+      h('dt', {text:'Ngân sách'}), h('dd', {text:vnd(m.per) + '/người · tổng ' + vnd(m.total)}),
+      h('dt', {text:'Bàn'}), h('dd', {text:m.tables})
+    ]);
+    const ask = h('ol', {cls:'ask'}, ['Xếp mấy bàn? Mỗi bàn mấy người?', 'Ghép thành 1 bàn dài được không?', 'Không ghép được → các bàn có sát nhau không? Có phòng riêng không?', m.set].concat(m.extra).map(t => h('li', {text:t})));
+    const tb = h('tbody', null, m.menu.map(r => h('tr', null, [h('td', null, [h('div', {text:r[0]}), h('div', {cls:'ko', text:r[1]})]), h('td', {cls:'q', text:r[2]})])));
+    const table = h('div', {cls:'tbl'}, [h('table', null, [h('thead', null, [h('tr', null, [h('th', {text:'Món (nếu không có set)'}), h('th', {cls:'q', text:'SL'})])]), tb])]);
+    const done = h('label', {cls:'done'}, [field(m, 'booked', '', '', h('input', {type:'checkbox'})), h('span', null, ['Đã đặt xong ', h('span', {cls:'ko', text:'예약 완료'})])]);
+    const lab = (key, vi, ko, el, full) => h('label', full ? {cls:'full'} : null, [h('span', null, [vi + ' ', h('span', {cls:'ko', text:ko})]), field(m, key, vi, ko, el)]);
+    const form = h('div', {cls:'form'}, [
+      lab('time', 'Giờ đặt', '예약 시간', h('input', {type:'text', placeholder:'18:30', autocomplete:'off'})),
+      lab('tables', 'Số bàn', '테이블 수·인원', h('input', {type:'text', placeholder:'3 bàn (4·4·3)', autocomplete:'off'})),
+      lab('layout', 'Xếp bàn', '테이블 배치', select([['','— chọn —'],['dai','1 bàn dài · 한 줄'],['sat','Bàn sát nhau · 붙은 자리'],['rieng','Phòng riêng · 룸'],['xa','Bàn tách xa · 떨어짐']])),
+      lab('set', 'Menu', '세트 / 일품', select([['','— chọn —'],['set','Set menu · 세트'],['mon','Gọi món theo bảng · 일품']])),
+      lab('total', 'Tổng tiền dự kiến', '예상 총액', h('input', {type:'text', placeholder:'3.200.000', inputmode:'numeric', autocomplete:'off'})),
+      lab('note', 'Ghi chú', '메모', h('textarea', {placeholder:'Tên set, người nhận đặt, số điện thoại nhà hàng…'}), true)
+    ]);
+    const copy = h('button', {type:'button', cls:'copy', text:'Copy để gửi Zalo · 지시문 복사'});
+    copy.addEventListener('click', () => {
+      const txt = textFor(m);
+      const ok = () => { copy.textContent = 'Đã copy · 복사됨'; setTimeout(() => copy.textContent = 'Copy để gửi Zalo · 지시문 복사', 1600); };
+      (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(txt) : Promise.reject()).then(ok).catch(() => {
+        const ta = h('textarea'); ta.value = txt; det.appendChild(ta); ta.select(); try { document.execCommand('copy'); ok(); } catch (e) {} ta.remove();
+      });
+    });
+    det.appendChild(h('div', {cls:'body'}, [facts,
+      h('div', {cls:'sec'}, [h('h2', {text:'Hỏi nhà hàng · 물어볼 것'}), ask]),
+      h('div', {cls:'sec'}, [h('h2', {text:'Menu · 메뉴'}), table]),
+      h('div', {cls:'sec'}, [h('h2', {text:'Kết quả · 예약 결과'}), form, done]), copy]));
+    box.appendChild(det);
+    ui[m.id]._chips = [chipT, chipS]; ui[m.id]._time = timeT; ui[m.id]._det = det;
+  });
+}
+function textFor(m){
+  return ['[ĐẶT BÀN] ' + m.day + ' — ' + m.name + ' (' + m.addr + ')', '11 khách · ' + vnd(m.per) + '/người · tổng ' + vnd(m.total), 'Bàn: ' + m.tables, '',
+    'Hỏi giúp:', '1) Xếp mấy bàn? Mỗi bàn mấy người?', '2) Ghép thành 1 bàn dài được không?', '3) Không ghép được → các bàn có sát nhau không? Có phòng riêng không?', '4) ' + m.set]
+    .concat(m.extra.map((x, i) => (5 + i) + ') ' + x), ['', 'Nếu không có set, gọi món:'], m.menu.map(r => '- ' + r[0] + ': ' + r[2]), ['', 'Báo lại: giờ đặt, số bàn, tổng tiền dự kiến.']).join('\n');
+}
+function paint(id){
+  const s = local[id], u = ui[id];
+  u._chips.forEach(c => { c.textContent = s.booked ? 'Đã đặt' : 'Chưa đặt'; c.classList.toggle('ok', !!s.booked); });
+  u._det.classList.toggle('ok', !!s.booked);
+  u._time.textContent = s.time ? '· ' + s.time : '';
+  const n = MEALS.filter(m => local[m.id].booked).length;
+  document.getElementById('count').textContent = n + '/' + MEALS.length;
+  document.getElementById('bar').style.width = (n / MEALS.length * 100) + '%';
+}
+function fill(id){
+  const s = local[id], u = ui[id];
+  FIELDS.forEach(k => { const el = u[k]; if (!el || el === document.activeElement) return; if (el.type === 'checkbox') el.checked = !!s[k]; else if (el.value !== String(s[k] ?? '')) el.value = String(s[k] ?? ''); });
+  paint(id);
+}
+function lock(){ MEALS.forEach(m => FIELDS.forEach(k => { ui[m.id][k].disabled = !ready || readonly || !db; })); }
+function sync(t){ document.getElementById('sync').textContent = t; }
+async function flush(id){
+  if (!db || !ready || readonly) return;
+  if (writing[id]) { dirty[id] = true; return; }
+  writing[id] = true; dirty[id] = false; sync('Đang lưu… · 저장 중');
+  try { const body = {}; FIELDS.forEach(k => body[k] = local[id][k]); body.updatedAt = Date.now(); await db.doc('bookings/' + id).set(body); sync('Đã lưu · 저장됨'); }
+  catch (e) {
+    if (e && e.code === 'invalid_argument') { readonly = true; lock(); sync('Chỉ xem — tài khoản này không có quyền sửa. · 보기 전용: 이 계정은 수정 권한이 없습니다.'); }
+    else sync('Chưa lưu được, thử lại sau. · 저장하지 못했습니다. 잠시 뒤 다시 시도하세요.');
+  }
+  writing[id] = false; if (dirty[id]) flush(id);
+}
+function start(){
+  build(); MEALS.forEach(m => paint(m.id)); sync('Đang tải… · 불러오는 중');
+  if (!window.claude || !window.claude.use) { sync('Chỉ xem — mở trong Claude để lưu kết quả. · 보기 전용: 저장은 Claude 안에서 열어야 됩니다.'); return; }
+  window.claude.use('db').then(d => {
+    db = d;
+    if (!db) { sync('Chỉ xem — cần đăng nhập để thấy và lưu kết quả. · 보기 전용: 결과를 보거나 저장하려면 로그인이 필요합니다.'); return; }
+    const slow = setTimeout(() => { if (!ready) sync('Chưa kết nối được dữ liệu… · 아직 데이터에 연결하지 못했습니다.'); }, 10000);
+    db.collection('bookings').onSnapshot(snap => {
+      MEALS.forEach(m => {
+        if (writing[m.id] || dirty[m.id] || timers[m.id]) return;
+        const doc = snap.docs.find(x => x.id === m.id), data = doc && doc.exists ? doc.data() : null, s = blank();
+        if (data) FIELDS.forEach(k => { if (k === 'booked') s[k] = data[k] === true; else if (typeof data[k] === 'string') s[k] = data[k].slice(0, 2000); });
+        local[m.id] = s; fill(m.id);
+      });
+      if (!snap.metadata.fromCache && !ready) { ready = true; clearTimeout(slow); lock(); sync(''); }
+    }, () => { clearTimeout(slow); sync('Mất kết nối dữ liệu. · 데이터 연결이 끊겼습니다.'); lock(); });
+  });
+}
+start();
+</script>
