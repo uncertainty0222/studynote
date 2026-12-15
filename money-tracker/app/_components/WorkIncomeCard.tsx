@@ -11,6 +11,7 @@ const vnd = (n: number) => `${n < 0 ? '-' : ''}₫${new Intl.NumberFormat('vi-VN
 export default function WorkIncomeCard({ usdToVnd }: { usdToVnd: number }) {
   const [data, setData] = useState<Resp | null>(null);
   const [loading, setLoading] = useState(false);
+  const [openTour, setOpenTour] = useState<string | null>(null);
   const [year, setYear] = useState<number | null>(null);
   const [month, setMonth] = useState<number | null>(null);
   const [editing, setEditing] = useState(false);
@@ -169,8 +170,11 @@ export default function WorkIncomeCard({ usdToVnd }: { usdToVnd: number }) {
           <p className="text-xs text-gray-400 py-2">기록 없음 · Không có dữ liệu</p>
         ) : (
           <ul className="divide-y divide-gray-50">
-            {sel.tours.map((t, i) => (
-              <li key={i} className="py-2">
+            {sel.tours.map((t, i) => {
+              const key = `${y.year}-${sel.month}-${i}`;
+              const open = openTour === key;
+              return (
+              <li key={i} className="py-2 cursor-pointer" onClick={() => setOpenTour(open ? null : key)}>
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm text-gray-800 truncate">{t.title || t.name}</p>
@@ -178,13 +182,16 @@ export default function WorkIncomeCard({ usdToVnd }: { usdToVnd: number }) {
                   </div>
                   <p className={`text-sm font-semibold flex-shrink-0 ${t.settle !== null && t.settle < 0 ? 'text-rose-600' : 'text-gray-900'}`}>{t.settle === null ? '—' : <>{usd(t.settle)} <span className="text-xs font-normal text-gray-400">{vnd(t.settle * usdToVnd)}</span></>}</p>
                 </div>
-                <p className="text-[11px] text-gray-400">
+                {open && <>
+                <p className="text-[11px] text-gray-400 mt-1">
                   {[t.people && `${t.people}명`, t.payout !== null && `정산 ${usd(t.payout)}`, t.tip && `팁 ${usd(t.tip)}`,
                     t.extraPlus && `그외+ ${usd(t.extraPlus)}`, t.extraMinus && `그외- ${usd(t.extraMinus)}`].filter(Boolean).join(' · ')}
                 </p>
-                {t.note && <p className="text-[11px] text-gray-500 mt-0.5 line-clamp-2">{t.note}</p>}
+                {t.note && <p className="text-[11px] text-gray-500 mt-0.5">{t.note}</p>}
+                </>}
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </div>
